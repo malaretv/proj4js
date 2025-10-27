@@ -695,6 +695,91 @@ function startTests(chai, proj4, fromArrayBuffer, testPoints) {
         });
       });
     });
+
+    describe('+over parameter', function () {
+      describe('Mercator projection', function () {
+        it('should wrap longitude without +over', function () {
+          var proj = proj4('+proj=merc +lon_0=0 +x_0=0 +y_0=0 +ellps=WGS84 +units=m +no_defs');
+          var rslt = proj.inverse([40000000, 0]);
+          assert.isTrue(Math.abs(rslt[0]) <= 180, 'lon wrapped');
+        });
+
+        it('should not wrap longitude with +over', function () {
+          var proj = proj4('+proj=merc +lon_0=0 +x_0=0 +y_0=0 +ellps=WGS84 +over +units=m +no_defs');
+          var rslt = proj.inverse([40000000, 0]);
+          assert.isTrue(rslt[0] > 180, 'lon > 180');
+        });
+
+        it('should allow longitude > 180 with +over', function () {
+          var proj = proj4('+proj=merc +lon_0=0 +ellps=WGS84 +over +units=m +no_defs');
+          var rslt = proj.inverse([50000000, 0]);
+          assert.isTrue(rslt[0] > 180, 'lon > 180');
+        });
+
+        it('should allow longitude < -180 with +over', function () {
+          var proj = proj4('+proj=merc +lon_0=0 +ellps=WGS84 +over +units=m +no_defs');
+          var rslt = proj.inverse([-50000000, 0]);
+          assert.isTrue(rslt[0] < -180, 'lon < -180');
+        });
+      });
+
+      describe('Equidistant Cylindrical projection', function () {
+        it('should wrap longitude without +over', function () {
+          var proj = proj4('+proj=eqc +lat_ts=0 +lon_0=0 +x_0=0 +y_0=0 +ellps=WGS84 +units=m +no_defs');
+          var rslt = proj.inverse([30000000, 0]);
+          assert.isTrue(Math.abs(rslt[0]) <= 180, 'lon wrapped');
+        });
+
+        it('should not wrap longitude with +over', function () {
+          var proj = proj4('+proj=eqc +lat_ts=0 +lon_0=0 +x_0=0 +y_0=0 +ellps=WGS84 +over +units=m +no_defs');
+          var rslt = proj.inverse([30000000, 0]);
+          assert.isTrue(rslt[0] > 180, 'lon > 180');
+        });
+      });
+
+      describe('Forward transformations with +over', function () {
+        it('should work with forward transformation', function () {
+          var proj = proj4('+proj=merc +lon_0=0 +ellps=WGS84 +over +units=m +no_defs');
+          var rslt = proj.forward([400, 0]);
+          assert.isDefined(rslt[0], 'x defined');
+          assert.isDefined(rslt[1], 'y defined');
+        });
+      });
+
+      describe('Round-trip with +over', function () {
+        it('should preserve longitude > 180 in round-trip', function () {
+          var proj = proj4('+proj=merc +lon_0=0 +ellps=WGS84 +over +units=m +no_defs');
+          var lon = 400;
+          var lat = 45;
+          var fwd = proj.forward([lon, lat]);
+          var inv = proj.inverse(fwd);
+          assert.approximately(inv[0], lon, 0.001, 'lon preserved');
+          assert.approximately(inv[1], lat, 0.001, 'lat preserved');
+        });
+
+        it('should preserve longitude < -180 in round-trip', function () {
+          var proj = proj4('+proj=merc +lon_0=0 +ellps=WGS84 +over +units=m +no_defs');
+          var lon = -200;
+          var lat = -30;
+          var fwd = proj.forward([lon, lat]);
+          var inv = proj.inverse(fwd);
+          assert.approximately(inv[0], lon, 0.001, 'lon preserved');
+          assert.approximately(inv[1], lat, 0.001, 'lat preserved');
+        });
+      });
+
+      describe('Parsing +over parameter', function () {
+        it('should parse +over', function () {
+          var proj = proj4('+proj=merc +over +ellps=WGS84');
+          assert.strictEqual(proj.oProj.over, true, 'over is true');
+        });
+
+        it('should not set over without +over', function () {
+          var proj = proj4('+proj=merc +ellps=WGS84');
+          assert.isUndefined(proj.oProj.over, 'over undefined');
+        });
+      });
+    });
   });
 }
 if (typeof module !== 'undefined') {
